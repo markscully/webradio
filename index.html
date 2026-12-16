@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>webradio ustica</title>
+  <title>Radio Ustica</title>
   <style>
     * { box-sizing: border-box; }
     body {
@@ -39,13 +39,58 @@
 </head>
 <body>
 
-  <!-- 1. Sostituisci logo.jpeg con il file del logo della radio (stessa cartella) -->
-  <img class="logo" src="new logo.jpeg" alt="NOME RADIO">
+  <!-- 1. Sostituisci logo.png con il file del logo della radio (stessa cartella) -->
+  <img class="logo" src="logo.png" alt="NOME RADIO">
 
   <button id="btn" aria-label="Play">&#9654;</button>
   <div id="status">Premi play per ascoltare</div>
   <input id="vol" type="range" min="0" max="1" step="0.05" value="0.8" aria-label="Volume">
 
-  <script language="javascript" type="text/javascript" src="https://eu8.fastcast4u.com/system/player.js"></script>
+  <script>
+    // 2. Metti qui l'indirizzo dello stream Shoutcast (deve iniziare con https://)
+    const STREAM_URL = 'https://eu8.fastcast4u.com/start/yashaman';
+
+    const audio = new Audio();
+    audio.preload = 'none';
+    const btn = document.getElementById('btn');
+    const statusEl = document.getElementById('status');
+    const vol = document.getElementById('vol');
+    let playing = false;
+
+    audio.volume = vol.value;
+    vol.addEventListener('input', () => { audio.volume = vol.value; });
+
+    function setUI(isPlaying, text) {
+      playing = isPlaying;
+      btn.innerHTML = isPlaying ? '&#9632;' : '&#9654;';
+      btn.setAttribute('aria-label', isPlaying ? 'Stop' : 'Play');
+      statusEl.textContent = text;
+    }
+
+    btn.addEventListener('click', async () => {
+      if (playing) {
+        // Stop: svuota la sorgente, così alla ripartenza si torna in diretta
+        audio.pause();
+        audio.removeAttribute('src');
+        audio.load();
+        setUI(false, 'Premi play per ascoltare');
+        return;
+      }
+      setUI(true, 'Connessione...');
+      audio.src = STREAM_URL;
+      try {
+        await audio.play();
+        setUI(true, 'In diretta');
+      } catch (e) {
+        setUI(false, 'Impossibile avviare lo stream');
+      }
+    });
+
+    audio.addEventListener('error', () => {
+      if (playing) setUI(false, 'Stream non disponibile, riprova');
+    });
+    audio.addEventListener('waiting', () => { if (playing) statusEl.textContent = 'Caricamento...'; });
+    audio.addEventListener('playing', () => { statusEl.textContent = 'In diretta'; });
+  </script>
 </body>
 </html>
