@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>webradio ustica</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 28px;
+      padding: 24px;
+      background: #0f0f12;
+      color: #fff;
+      font-family: system-ui, -apple-system, Segoe UI, Arial, sans-serif;
+    }
+    .logo { width: min(260px, 70vw); height: auto; }
+    #btn {
+      width: 96px; height: 96px;
+      border-radius: 50%;
+      border: none;
+      background: #6a3de8;
+      color: #fff;
+      font-size: 40px;
+      cursor: pointer;
+      display: flex; align-items: center; justify-content: center;
+      transition: transform .1s, background .2s;
+    }
+    #btn:hover { background: #7c4dff; }
+    #btn:active { transform: scale(.95); }
+    #status { font-size: 14px; color: #888; min-height: 20px; }
+    #vol { width: 180px; accent-color: #6a3de8; }
+  </style>
+</head>
+<body>
+
+  <!-- 1. Sostituisci logo.jpeg con il file del logo della radio (stessa cartella) -->
+  <img class="logo" src="new logo.jpeg" alt="NOME RADIO">
+
+  <button id="btn" aria-label="Play">&#9654;</button>
+  <div id="status">Premi play per ascoltare</div>
+  <input id="vol" type="range" min="0" max="1" step="0.05" value="0.8" aria-label="Volume">
+
+  <script>
+    // 2. Metti qui l'indirizzo dello stream Shoutcast (deve iniziare con https://)
+    const STREAM_URL = 'https://eu8.fastcast4u.com/stream/yashaman/stream.pls';
+
+    const audio = new Audio();
+    audio.preload = 'none';
+    const btn = document.getElementById('btn');
+    const statusEl = document.getElementById('status');
+    const vol = document.getElementById('vol');
+    let playing = false;
+
+    audio.volume = vol.value;
+    vol.addEventListener('input', () => { audio.volume = vol.value; });
+
+    function setUI(isPlaying, text) {
+      playing = isPlaying;
+      btn.innerHTML = isPlaying ? '&#9632;' : '&#9654;';
+      btn.setAttribute('aria-label', isPlaying ? 'Stop' : 'Play');
+      statusEl.textContent = text;
+    }
+
+    btn.addEventListener('click', async () => {
+      if (playing) {
+        // Stop: svuota la sorgente, così alla ripartenza si torna in diretta
+        audio.pause();
+        audio.removeAttribute('src');
+        audio.load();
+        setUI(false, 'Premi play per ascoltare');
+        return;
+      }
+      setUI(true, 'Connessione...');
+      audio.src = STREAM_URL;
+      try {
+        await audio.play();
+        setUI(true, 'In diretta');
+      } catch (e) {
+        setUI(false, 'Impossibile avviare lo stream');
+      }
+    });
+
+    audio.addEventListener('error', () => {
+      if (playing) setUI(false, 'Stream non disponibile, riprova');
+    });
+    audio.addEventListener('waiting', () => { if (playing) statusEl.textContent = 'Caricamento...'; });
+    audio.addEventListener('playing', () => { statusEl.textContent = 'In diretta'; });
+  </script>
+</body>
+</html>
